@@ -1,4 +1,4 @@
-const dotenv = require('dotenv');
+﻿const dotenv = require('dotenv');
 dotenv.config();
 
 const express = require('express');
@@ -10,7 +10,12 @@ const swaggerSpec = require('./config/swagger');
 const bcrypt = require('bcryptjs');
 
 // Import Models (registers them with Sequelize)
-const { User, Department, Doctor, Faculty, Slot, Appointment, AppSetting, Contact, Notification, Notice, Announcement, Event, NewsTicker, TimeTable, FeeStructure } = require('./models');
+const {
+    User, Department, Doctor, Faculty, Slot, Appointment, AppSetting,
+    Contact, Notification, Notice, Announcement, Event, NewsTicker,
+    TimeTable, FeeStructure, Committee, GalleryVideo,
+    HeroSlide, SeatMatrix, GalleryCategory, GalleryPhoto,
+} = require('./models');
 
 // Import Routes
 const authRoutes = require('./routes/authRoutes');
@@ -31,12 +36,18 @@ const timeTableRoutes = require('./routes/timeTableRoutes');
 const feeStructureRoutes = require('./routes/feeStructureRoutes');
 const committeeRoutes = require('./routes/committeeRoutes');
 const galleryVideoRoutes = require('./routes/galleryVideoRoutes');
+// NEW ROUTES
+const heroRoutes = require('./routes/heroRoutes');
+const seatMatrixRoutes = require('./routes/seatMatrixRoutes');
+const galleryCategoryRoutes = require('./routes/galleryCategoryRoutes');
+const galleryPhotoRoutes = require('./routes/galleryPhotoRoutes');
+const galleryItemRoutes = require('./routes/galleryItemRoutes');
 
 const app = express();
 
 // Middleware
 app.use(cors({
-    origin: [ "https://bhrimedicalcollege.com" , "https://www.bhrimedicalcollege.com" , "https://admin.bhrimedicalcollege.com", "http://localhost:3000", "http://localhost:3001" ],
+    origin: [ "https://bhrimedicalcollege.com", "https://www.bhrimedicalcollege.com", "https://admin.bhrimedicalcollege.com", "http://localhost:3000", "http://localhost:3001", "http://localhost:3002", "http://localhost:3003", /^http:\/\/localhost:\d+$/ ],
     credentials: true,
 }));
 app.use(express.json());
@@ -64,6 +75,12 @@ app.use('/api/timetable', timeTableRoutes);
 app.use('/api/fee-structure', feeStructureRoutes);
 app.use('/api/committees', committeeRoutes);
 app.use('/api/gallery-videos', galleryVideoRoutes);
+// NEW ROUTES
+app.use('/api/hero', heroRoutes);
+app.use('/api/seat-matrix', seatMatrixRoutes);
+app.use('/api/gallery-categories', galleryCategoryRoutes);
+app.use('/api/gallery-photos', galleryPhotoRoutes);
+app.use('/api/gallery-items', galleryItemRoutes);
 
 // Request logger for debugging
 app.use('/api', (req, res, next) => {
@@ -85,6 +102,11 @@ app.get('/', (req, res) => {
             settings: '/api/settings',
             contacts: '/api/contacts',
             notifications: '/api/notifications',
+            hero: '/api/hero',
+            seatMatrix: '/api/seat-matrix',
+            galleryCategories: '/api/gallery-categories',
+            galleryPhotos: '/api/gallery-photos',
+            galleryItems: '/api/gallery-items',
             docs: '/api-docs',
         },
     });
@@ -142,10 +164,13 @@ const startServer = async () => {
 
     server.on('error', (err) => {
         if (err.code === 'EADDRINUSE') {
-            console.error(`Port ${PORT} is already in use. Close the other terminal or use a different port.`);
+            console.error(`Port ${PORT} is already in use.`);
             process.exit(1);
         }
     });
 };
 
 startServer();
+
+
+
