@@ -1,4 +1,4 @@
-﻿const dotenv = require('dotenv');
+const dotenv = require('dotenv');
 dotenv.config();
 
 const express = require('express');
@@ -14,7 +14,7 @@ const {
     User, Department, Doctor, Faculty, Slot, Appointment, AppSetting,
     Contact, Notification, Notice, Announcement, Event, NewsTicker,
     TimeTable, FeeStructure, Committee, GalleryVideo,
-    HeroSlide, SeatMatrix, GalleryCategory, GalleryPhoto,
+    HeroSlide, SeatMatrix, GalleryCategory, GalleryPhoto, Approval,
 } = require('./models');
 
 // Import Routes
@@ -42,6 +42,8 @@ const seatMatrixRoutes = require('./routes/seatMatrixRoutes');
 const galleryCategoryRoutes = require('./routes/galleryCategoryRoutes');
 const galleryPhotoRoutes = require('./routes/galleryPhotoRoutes');
 const galleryItemRoutes = require('./routes/galleryItemRoutes');
+const approvalRoutes = require('./routes/approvalRoutes');
+const galleryRoutes = require('./routes/galleryRoutes');
 
 const app = express();
 
@@ -81,6 +83,8 @@ app.use('/api/seat-matrix', seatMatrixRoutes);
 app.use('/api/gallery-categories', galleryCategoryRoutes);
 app.use('/api/gallery-photos', galleryPhotoRoutes);
 app.use('/api/gallery-items', galleryItemRoutes);
+app.use('/api/approvals', approvalRoutes);
+app.use('/api/gallery', galleryRoutes);
 
 // Request logger for debugging
 app.use('/api', (req, res, next) => {
@@ -107,6 +111,8 @@ app.get('/', (req, res) => {
             galleryCategories: '/api/gallery-categories',
             galleryPhotos: '/api/gallery-photos',
             galleryItems: '/api/gallery-items',
+            approvals: '/api/approvals',
+            gallery: '/api/gallery',
             docs: '/api-docs',
         },
     });

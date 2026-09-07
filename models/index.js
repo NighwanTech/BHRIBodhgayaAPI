@@ -1,4 +1,4 @@
-﻿const User = require('./User');
+const User = require('./User');
 const Department = require('./Department');
 const Doctor = require('./Doctor');
 const Faculty = require('./Faculty');
@@ -20,6 +20,7 @@ const HeroSlide = require('./HeroSlide');
 const SeatMatrix = require('./SeatMatrix');
 const GalleryCategory = require('./GalleryCategory');
 const GalleryPhoto = require('./GalleryPhoto');
+const Approval = require('./Approval');
 
 // Department <-> Doctor
 Department.hasMany(Doctor, { foreignKey: 'departmentId', as: 'doctors' });
@@ -52,5 +53,5 @@ module.exports = {
     Contact, Notification, Notice, Announcement, Event, NewsTicker,
     TimeTable, FeeStructure, Committee, GalleryVideo,
     // New
-    HeroSlide, SeatMatrix, GalleryCategory, GalleryPhoto,
+    HeroSlide, SeatMatrix, GalleryCategory, GalleryPhoto, Approval,
 };
