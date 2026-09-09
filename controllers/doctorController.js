@@ -1,3 +1,4 @@
+const { getFileUrl, deleteFromStorage } = require('../middleware/s3Upload');
 const { Doctor, Department, Slot, Appointment } = require('../models');
 const { Op } = require('sequelize');
 const path = require('path');
@@ -126,7 +127,7 @@ const create = async (req, res) => {
             availableDays: req.body.availableDays || 'Mon,Tue,Wed,Thu,Fri,Sat',
             phone: req.body.phone || null,
             nameHi: req.body.nameHi || null,
-            photo: req.file ? `/uploads/doctors/${req.file.filename}` : null,
+            photo: req.file ? getFileUrl(req.file, 'doctors') : null,
         };
 
         const doctor = await Doctor.create(doctorData);

@@ -1,3 +1,4 @@
+const { getFileUrl, deleteFromStorage } = require('../middleware/s3Upload');
 ﻿const path = require('path');
 const fs = require('fs');
 const { GalleryPhoto, GalleryCategory } = require('../models');
@@ -47,7 +48,7 @@ exports.create = async (req, res) => {
             GalleryPhoto.create({
                 categoryId: parseInt(categoryId),
                 caption: caption || null,
-                imageUrl: `/uploads/gallery/${file.filename}`,
+                imageUrl: getFileUrl(file, 'gallery'),
                 sortOrder: sortOrder !== undefined ? parseInt(sortOrder) + idx : idx,
                 isActive: true,
             })
@@ -72,7 +73,7 @@ exports.update = async (req, res) => {
         if (sortOrder !== undefined) updateData.sortOrder = parseInt(sortOrder);
         if (isActive !== undefined) updateData.isActive = isActive === 'true' || isActive === true;
         if (files.images && files.images[0]) {
-            updateData.imageUrl = `/uploads/gallery/${files.images[0].filename}`;
+            if (item.imageUrl) await deleteFromStorage(item.imageUrl); updateData.imageUrl = getFileUrl(files.images[0], 'gallery');
         }
 
         await item.update(updateData);
@@ -99,10 +100,7 @@ exports.remove = async (req, res) => {
     try {
         const item = await GalleryPhoto.findByPk(req.params.id);
         if (!item) return res.status(404).json({ success: false, message: 'Not found' });
-        if (item.imageUrl) {
-            const filePath = path.join(__dirname, '..', item.imageUrl);
-            if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-        }
+        if (item.imageUrl) { await deleteFromStorage(item.imageUrl); }
         await item.destroy();
         res.json({ success: true, message: 'Photo deleted' });
     } catch (err) {

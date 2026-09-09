@@ -1,3 +1,4 @@
+const { getFileUrl, deleteFromStorage } = require('../middleware/s3Upload');
 const { FeeStructure } = require('../models');
 const { Op } = require('sequelize');
 
@@ -51,7 +52,7 @@ const create = async (req, res) => {
         }
 
         const files = req.files || {};
-        const pdfFile = files.pdfFile ? `/uploads/fees/${files.pdfFile[0].filename}` : null;
+        const pdfFile = files.pdfFile ? getFileUrl(files.pdfFile[0], 'fees') : null;
 
         const item = await FeeStructure.create({
             programme, quota,
@@ -97,7 +98,7 @@ const update = async (req, res) => {
         if (notes !== undefined) updateData.notes = notes;
         if (displayOrder !== undefined) updateData.displayOrder = parseInt(displayOrder);
         if (isActive !== undefined) updateData.isActive = isActive === 'true' || isActive === true;
-        if (files.pdfFile) updateData.pdfFile = `/uploads/fees/${files.pdfFile[0].filename}`;
+        if (files.pdfFile) { if (item.pdfFile) await deleteFromStorage(item.pdfFile); updateData.pdfFile = getFileUrl(files.pdfFile[0], 'fees'); }
 
         await item.update(updateData);
         res.json({ success: true, message: 'Updated', data: item });

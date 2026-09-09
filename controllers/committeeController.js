@@ -1,3 +1,4 @@
+const { getFileUrl, deleteFromStorage } = require('../middleware/s3Upload');
 const { Committee } = require('../models');
 const fs = require('fs');
 const path = require('path');
@@ -73,7 +74,7 @@ exports.create = async (req, res) => {
         
         let pdfUrl = null;
         if (req.file) {
-            pdfUrl = `/uploads/committees/${req.file.filename}`;
+            pdfUrl = getFileUrl(req.file, 'committees');
         }
 
         const committee = await Committee.create({
@@ -110,7 +111,7 @@ exports.update = async (req, res) => {
             // Remove old file
             deleteOldPdf(committee.pdfUrl);
             // Set new file URL
-            committee.pdfUrl = `/uploads/committees/${req.file.filename}`;
+            committee.pdfUrl = getFileUrl(req.file, 'committees');
         }
 
         await committee.save();

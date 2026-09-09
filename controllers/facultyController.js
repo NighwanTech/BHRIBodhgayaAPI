@@ -1,3 +1,4 @@
+const { getFileUrl, deleteFromStorage } = require('../middleware/s3Upload');
 const { Faculty } = require('../models');
 const { Op } = require('sequelize');
 const path = require('path');
@@ -181,7 +182,7 @@ const create = async (req, res) => {
             tags:         parsedTags,
             displayOrder: displayOrder ? parseInt(displayOrder, 10) : 999,
             isActive:     isActive !== undefined ? (isActive === 'true' || isActive === true) : true,
-            photo:        req.file ? `/uploads/faculty/${req.file.filename}` : null,
+            photo:        req.file ? getFileUrl(req.file, 'faculty') : null,
         };
 
         const member = await Faculty.create(facultyData);

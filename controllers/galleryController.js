@@ -1,3 +1,4 @@
+const { getFileUrl, deleteFromStorage } = require('../middleware/s3Upload');
 const path = require('path');
 const fs = require('fs');
 const { GalleryCategory, GalleryPhoto, GalleryVideo } = require('../models');
@@ -239,7 +240,7 @@ exports.createItem = async (req, res) => {
                 GalleryPhoto.create({
                     categoryId: category.id,
                     caption: photoCaption,
-                    imageUrl: '/uploads/gallery/' + file.filename,
+                    imageUrl: getFileUrl(file, 'gallery'),
                     sortOrder: baseSortOrder + idx,
                     isActive: activeFlag,
                 })
@@ -256,7 +257,7 @@ exports.createItem = async (req, res) => {
         const photo = await GalleryPhoto.create({
             categoryId: category.id,
             caption: photoCaption,
-            imageUrl: '/uploads/gallery/' + file.filename,
+            imageUrl: getFileUrl(file, 'gallery'),
             sortOrder: baseSortOrder,
             isActive: activeFlag,
         });
@@ -317,11 +318,11 @@ exports.updateItem = async (req, res) => {
         else if (req.files && req.files.images && req.files.images[0]) newFile = req.files.images[0];
 
         if (newFile) {
-            updateData.imageUrl = '/uploads/gallery/' + newFile.filename;
+            updateData.imageUrl = getFileUrl(newFile, 'gallery');
             if (item.imageUrl) {
                 const oldPath = path.join(__dirname, '..', item.imageUrl);
                 if (fs.existsSync(oldPath)) {
-                    try { fs.unlinkSync(oldPath); } catch (e) { /* ignore */ }
+                    await deleteFromStorage(item.imageUrl);
                 }
             }
         }
@@ -388,7 +389,7 @@ exports.removeItem = async (req, res) => {
         if (item.imageUrl) {
             const filePath = path.join(__dirname, '..', item.imageUrl);
             if (fs.existsSync(filePath)) {
-                try { fs.unlinkSync(filePath); } catch (e) { /* ignore */ }
+                await deleteFromStorage(item.imageUrl);
             }
         }
 

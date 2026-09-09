@@ -1,17 +1,10 @@
+const { getFileUrl, deleteFromStorage } = require('../middleware/s3Upload');
 const path = require('path');
 const fs = require('fs');
 const { Op } = require('sequelize');
 const { Event } = require('../models');
 
-const safeUnlink = (relativePath) => {
-    if (!relativePath) return;
-    try {
-        const absolute = path.join(__dirname, '..', relativePath.replace(/^\//, ''));
-        if (fs.existsSync(absolute)) fs.unlinkSync(absolute);
-    } catch (err) {
-        console.warn('safeUnlink failed:', err.message);
-    }
-};
+const safeUnlink = async (relativePath) => { await deleteFromStorage(relativePath); };
 
 const toBool = (val) => {
     if (typeof val === 'boolean') return val;
@@ -33,10 +26,10 @@ exports.createEvent = async (req, res) => {
 
         if (req.files) {
             if (req.files.thumbnail && req.files.thumbnail[0]) {
-                thumbnail = `/uploads/events/${req.files.thumbnail[0].filename}`;
+                thumbnail = getFileUrl(req.files.thumbnail[0], 'events');
             }
             if (req.files.pdfAttachment && req.files.pdfAttachment[0]) {
-                pdfAttachment = `/uploads/events/${req.files.pdfAttachment[0].filename}`;
+                pdfAttachment = getFileUrl(req.files.pdfAttachment[0], 'events');
             }
         }
 
@@ -127,11 +120,11 @@ exports.updateEvent = async (req, res) => {
         if (req.files) {
             if (req.files.thumbnail && req.files.thumbnail[0]) {
                 safeUnlink(event.thumbnail);
-                thumbnail = `/uploads/events/${req.files.thumbnail[0].filename}`;
+                thumbnail = getFileUrl(req.files.thumbnail[0], 'events');
             }
             if (req.files.pdfAttachment && req.files.pdfAttachment[0]) {
                 safeUnlink(event.pdfAttachment);
-                pdfAttachment = `/uploads/events/${req.files.pdfAttachment[0].filename}`;
+                pdfAttachment = getFileUrl(req.files.pdfAttachment[0], 'events');
             }
         }
 

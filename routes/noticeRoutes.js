@@ -1,3 +1,4 @@
+const { getStorage } = require('../middleware/s3Upload');
 const express = require('express');
 const router = express.Router();
 const path = require('path');
@@ -16,13 +17,7 @@ if (!fs.existsSync(uploadDir)) {
 }
 
 // Multer config: image (<=5MB) and PDF (<=10MB)
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => cb(null, uploadDir),
-    filename: (req, file, cb) => {
-        const safe = file.originalname.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9._-]/g, '');
-        cb(null, `${Date.now()}-${safe}`);
-    },
-});
+const storage = getStorage('notices', 'notice');
 
 const fileFilter = (req, file, cb) => {
     if (file.fieldname === 'thumbnail') {

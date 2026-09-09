@@ -1,3 +1,4 @@
+const { getFileUrl, deleteFromStorage } = require('../middleware/s3Upload');
 ﻿const path = require('path');
 const fs = require('fs');
 const { HeroSlide } = require('../models');
@@ -37,7 +38,7 @@ exports.create = async (req, res) => {
         if (!files.image || !files.image[0]) {
             return res.status(400).json({ success: false, message: 'Image file is required' });
         }
-        const imageUrl = `/uploads/hero/${files.image[0].filename}`;
+        const imageUrl = getFileUrl(files.image[0], 'hero');
 
         const slide = await HeroSlide.create({
             title,
@@ -66,7 +67,7 @@ exports.update = async (req, res) => {
         if (subtitle !== undefined) updateData.subtitle = subtitle;
         if (sortOrder !== undefined) updateData.sortOrder = parseInt(sortOrder);
         if (files.image && files.image[0]) {
-            updateData.imageUrl = `/uploads/hero/${files.image[0].filename}`;
+            if (slide.imageUrl) await deleteFromStorage(slide.imageUrl); updateData.imageUrl = getFileUrl(files.image[0], 'hero');
         }
 
         await slide.update(updateData);
@@ -95,10 +96,7 @@ exports.remove = async (req, res) => {
         if (!slide) return res.status(404).json({ success: false, message: 'Slide not found' });
 
         // Remove image file from disk
-        if (slide.imageUrl) {
-            const filePath = path.join(__dirname, '..', slide.imageUrl);
-            if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-        }
+        if (slide.imageUrl) { await deleteFromStorage(slide.imageUrl); }
         await slide.destroy();
         res.json({ success: true, message: 'Slide deleted' });
     } catch (err) {

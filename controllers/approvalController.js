@@ -1,3 +1,4 @@
+const { getFileUrl, deleteFromStorage } = require('../middleware/s3Upload');
 const path = require('path');
 const fs = require('fs');
 const { Approval } = require('../models');
@@ -47,7 +48,7 @@ exports.create = async (req, res) => {
         const files = req.files || {};
         let pdfUrl = null;
         if (files.pdfFile && files.pdfFile[0]) {
-            pdfUrl = '/uploads/approvals/' + files.pdfFile[0].filename;
+            pdfUrl = getFileUrl(files.pdfFile[0], 'approvals');
         } else if (req.body.pdfUrl) {
             pdfUrl = req.body.pdfUrl;
         }
@@ -83,10 +84,10 @@ exports.update = async (req, res) => {
             if (item.pdfUrl) {
                 const oldPath = path.join(__dirname, '..', item.pdfUrl);
                 if (fs.existsSync(oldPath)) {
-                    try { fs.unlinkSync(oldPath); } catch(e){}
+                    await deleteFromStorage(approval.pdfUrl);
                 }
             }
-            updateData.pdfUrl = '/uploads/approvals/' + files.pdfFile[0].filename;
+            updateData.pdfUrl = getFileUrl(files.pdfFile[0], 'approvals');
         } else if (req.body.pdfUrl !== undefined) {
             updateData.pdfUrl = req.body.pdfUrl;
         }
@@ -118,7 +119,7 @@ exports.remove = async (req, res) => {
         if (item.pdfUrl) {
             const filePath = path.join(__dirname, '..', item.pdfUrl);
             if (fs.existsSync(filePath)) {
-                try { fs.unlinkSync(filePath); } catch(e){}
+                await deleteFromStorage(approval.pdfUrl);
             }
         }
         await item.destroy();

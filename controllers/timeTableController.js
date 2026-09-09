@@ -1,3 +1,4 @@
+const { getFileUrl, deleteFromStorage } = require('../middleware/s3Upload');
 const { TimeTable } = require('../models');
 const { Op } = require('sequelize');
 
@@ -51,8 +52,8 @@ const create = async (req, res) => {
         }
 
         const files = req.files || {};
-        const pdfFile = files.pdfFile ? `/uploads/timetable/${files.pdfFile[0].filename}` : null;
-        const imageFile = files.imageFile ? `/uploads/timetable/${files.imageFile[0].filename}` : null;
+        const pdfFile = files.pdfFile ? getFileUrl(files.pdfFile[0], 'timetable') : null;
+        const imageFile = files.imageFile ? getFileUrl(files.imageFile[0], 'timetable') : null;
 
         const item = await TimeTable.create({
             title, programme, year,
@@ -86,8 +87,8 @@ const update = async (req, res) => {
         if (session !== undefined) updateData.session = session;
         if (displayOrder !== undefined) updateData.displayOrder = parseInt(displayOrder);
         if (isActive !== undefined) updateData.isActive = isActive === 'true' || isActive === true;
-        if (files.pdfFile) updateData.pdfFile = `/uploads/timetable/${files.pdfFile[0].filename}`;
-        if (files.imageFile) updateData.imageFile = `/uploads/timetable/${files.imageFile[0].filename}`;
+        if (files.pdfFile) { if (item.pdfFile) await deleteFromStorage(item.pdfFile); updateData.pdfFile = getFileUrl(files.pdfFile[0], 'timetable'); }
+        if (files.imageFile) { if (item.imageFile) await deleteFromStorage(item.imageFile); updateData.imageFile = getFileUrl(files.imageFile[0], 'timetable'); }
 
         await item.update(updateData);
         res.json({ success: true, message: 'Updated', data: item });

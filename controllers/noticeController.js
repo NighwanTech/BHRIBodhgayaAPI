@@ -1,20 +1,11 @@
+const { getFileUrl, deleteFromStorage } = require('../middleware/s3Upload');
 const path = require('path');
 const fs = require('fs');
 const { Op } = require('sequelize');
 const { Notice } = require('../models');
 
 // Helper: safely delete an uploaded file from disk
-const safeUnlink = (relativePath) => {
-    if (!relativePath) return;
-    try {
-        const absolute = path.join(__dirname, '..', relativePath.replace(/^\//, ''));
-        if (fs.existsSync(absolute)) {
-            fs.unlinkSync(absolute);
-        }
-    } catch (err) {
-        console.warn('safeUnlink failed:', err.message);
-    }
-};
+const safeUnlink = async (relativePath) => { await deleteFromStorage(relativePath); };
 
 // Helper: parse boolean from form-data / json
 const toBool = (val) => {
@@ -40,10 +31,10 @@ exports.createNotice = async (req, res) => {
 
         if (req.files) {
             if (req.files.thumbnail && req.files.thumbnail[0]) {
-                thumbnail = `/uploads/notices/${req.files.thumbnail[0].filename}`;
+                thumbnail = getFileUrl(req.files.thumbnail[0], 'notices');
             }
             if (req.files.pdfAttachment && req.files.pdfAttachment[0]) {
-                pdfAttachment = `/uploads/notices/${req.files.pdfAttachment[0].filename}`;
+                pdfAttachment = getFileUrl(req.files.pdfAttachment[0], 'notices');
             }
         }
 
@@ -182,11 +173,11 @@ exports.updateNotice = async (req, res) => {
         if (req.files) {
             if (req.files.thumbnail && req.files.thumbnail[0]) {
                 safeUnlink(notice.thumbnail);
-                thumbnail = `/uploads/notices/${req.files.thumbnail[0].filename}`;
+                thumbnail = getFileUrl(req.files.thumbnail[0], 'notices');
             }
             if (req.files.pdfAttachment && req.files.pdfAttachment[0]) {
                 safeUnlink(notice.pdfAttachment);
-                pdfAttachment = `/uploads/notices/${req.files.pdfAttachment[0].filename}`;
+                pdfAttachment = getFileUrl(req.files.pdfAttachment[0], 'notices');
             }
         }
 

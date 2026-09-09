@@ -1,17 +1,10 @@
+const { getFileUrl, deleteFromStorage } = require('../middleware/s3Upload');
 const path = require('path');
 const fs = require('fs');
 const { Op } = require('sequelize');
 const { Announcement } = require('../models');
 
-const safeUnlink = (relativePath) => {
-    if (!relativePath) return;
-    try {
-        const absolute = path.join(__dirname, '..', relativePath.replace(/^\//, ''));
-        if (fs.existsSync(absolute)) fs.unlinkSync(absolute);
-    } catch (err) {
-        console.warn('safeUnlink failed:', err.message);
-    }
-};
+const safeUnlink = async (relativePath) => { await deleteFromStorage(relativePath); };
 
 const toBool = (val) => {
     if (typeof val === 'boolean') return val;
@@ -33,10 +26,10 @@ exports.createAnnouncement = async (req, res) => {
 
         if (req.files) {
             if (req.files.thumbnail && req.files.thumbnail[0]) {
-                thumbnail = `/uploads/announcements/${req.files.thumbnail[0].filename}`;
+                thumbnail = getFileUrl(req.files.thumbnail[0], 'announcements');
             }
             if (req.files.pdfAttachment && req.files.pdfAttachment[0]) {
-                pdfAttachment = `/uploads/announcements/${req.files.pdfAttachment[0].filename}`;
+                pdfAttachment = getFileUrl(req.files.pdfAttachment[0], 'announcements');
             }
         }
 
@@ -117,11 +110,11 @@ exports.updateAnnouncement = async (req, res) => {
         if (req.files) {
             if (req.files.thumbnail && req.files.thumbnail[0]) {
                 safeUnlink(announcement.thumbnail);
-                thumbnail = `/uploads/announcements/${req.files.thumbnail[0].filename}`;
+                thumbnail = getFileUrl(req.files.thumbnail[0], 'announcements');
             }
             if (req.files.pdfAttachment && req.files.pdfAttachment[0]) {
                 safeUnlink(announcement.pdfAttachment);
-                pdfAttachment = `/uploads/announcements/${req.files.pdfAttachment[0].filename}`;
+                pdfAttachment = getFileUrl(req.files.pdfAttachment[0], 'announcements');
             }
         }
 

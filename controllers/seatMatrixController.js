@@ -1,3 +1,4 @@
+const { getFileUrl, deleteFromStorage } = require('../middleware/s3Upload');
 ﻿const path = require('path');
 const fs = require('fs');
 const { SeatMatrix } = require('../models');
@@ -36,7 +37,7 @@ exports.create = async (req, res) => {
         }
 
         const files = req.files || {};
-        const pdfFile = files.pdfFile ? `/uploads/seat-matrix/${files.pdfFile[0].filename}` : null;
+        const pdfFile = files.pdfFile ? getFileUrl(files.pdfFile[0], 'seat-matrix') : null;
 
         const item = await SeatMatrix.create({
             title, programme, pdfFile,
@@ -63,7 +64,7 @@ exports.update = async (req, res) => {
         if (programme !== undefined) updateData.programme = programme;
         if (displayOrder !== undefined) updateData.displayOrder = parseInt(displayOrder);
         if (isActive !== undefined) updateData.isActive = isActive === 'true' || isActive === true;
-        if (files.pdfFile) updateData.pdfFile = `/uploads/seat-matrix/${files.pdfFile[0].filename}`;
+        if (files.pdfFile) { if (item.pdfFile) await deleteFromStorage(item.pdfFile); updateData.pdfFile = getFileUrl(files.pdfFile[0], 'seat-matrix'); }
 
         await item.update(updateData);
         res.json({ success: true, data: item, message: 'Seat matrix updated' });
