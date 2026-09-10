@@ -1,5 +1,5 @@
 const { getFileUrl, deleteFromStorage } = require('../middleware/s3Upload');
-﻿const path = require('path');
+const path = require('path');
 const fs = require('fs');
 const { GalleryPhoto, GalleryCategory } = require('../models');
 
@@ -37,16 +37,34 @@ exports.getAdminAll = async (req, res) => {
 exports.create = async (req, res) => {
     try {
         const { categoryId, caption, sortOrder } = req.body;
-        if (!categoryId) return res.status(400).json({ success: false, message: 'categoryId is required' });
+
+        // Auto fallback to first active photo category if not provided
+        let catId = categoryId ? parseInt(categoryId) : null;
+        if (!catId || isNaN(catId)) {
+            const firstCat = await GalleryCategory.findOne({
+                where: { type: 'photo', isActive: true },
+                order: [['sortOrder', 'ASC']],
+            });
+            catId = firstCat ? firstCat.id : 1;
+        }
 
         const files = req.files || {};
-        if (!files.images || files.images.length === 0) {
+        const allUploadedFiles = [
+            ...(files.images || []),
+            ...(files.image || []),
+            ...(files['images[]'] || []),
+            ...(files.file || []),
+            ...(files.files || []),
+            ...(Array.isArray(req.files) ? req.files : []),
+        ];
+
+        if (allUploadedFiles.length === 0) {
             return res.status(400).json({ success: false, message: 'At least one image file is required' });
         }
 
-        const created = await Promise.all(files.images.map((file, idx) =>
+        const created = await Promise.all(allUploadedFiles.map((file, idx) =>
             GalleryPhoto.create({
-                categoryId: parseInt(categoryId),
+                categoryId: catId,
                 caption: caption || null,
                 imageUrl: getFileUrl(file, 'gallery'),
                 sortOrder: sortOrder !== undefined ? parseInt(sortOrder) + idx : idx,
@@ -66,14 +84,23 @@ exports.update = async (req, res) => {
         const item = await GalleryPhoto.findByPk(req.params.id);
         if (!item) return res.status(404).json({ success: false, message: 'Not found' });
 
-        const { caption, sortOrder, isActive } = req.body;
+        const { categoryId, caption, sortOrder, isActive } = req.body;
         const files = req.files || {};
         const updateData = {};
+        if (categoryId !== undefined && categoryId !== '') updateData.categoryId = parseInt(categoryId);
         if (caption !== undefined) updateData.caption = caption;
         if (sortOrder !== undefined) updateData.sortOrder = parseInt(sortOrder);
         if (isActive !== undefined) updateData.isActive = isActive === 'true' || isActive === true;
-        if (files.images && files.images[0]) {
-            if (item.imageUrl) await deleteFromStorage(item.imageUrl); updateData.imageUrl = getFileUrl(files.images[0], 'gallery');
+
+        const uploadedFile =
+            (files.images && files.images[0]) ||
+            (files.image && files.image[0]) ||
+            (files.file && files.file[0]) ||
+            (Array.isArray(req.files) && req.files[0]);
+
+        if (uploadedFile) {
+            if (item.imageUrl) await deleteFromStorage(item.imageUrl);
+            updateData.imageUrl = getFileUrl(uploadedFile, 'gallery');
         }
 
         await item.update(updateData);

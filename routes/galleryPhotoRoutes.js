@@ -1,5 +1,5 @@
 const { getStorage } = require('../middleware/s3Upload');
-﻿const express = require('express');
+const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const path = require('path');
@@ -14,7 +14,7 @@ const storage = getStorage('gallery', 'gallery');
 
 const upload = multer({
     storage,
-    limits: { fileSize: 10 * 1024 * 1024 },
+    limits: { fileSize: 20 * 1024 * 1024 },
     fileFilter: (req, file, cb) => {
         if (/jpeg|jpg|png|webp|gif/i.test(path.extname(file.originalname))) return cb(null, true);
         cb(new Error('Only image files are allowed'));
@@ -22,7 +22,13 @@ const upload = multer({
 });
 
 const handleUpload = (req, res, next) => {
-    upload.fields([{ name: 'images', maxCount: 20 }])(req, res, (err) => {
+    upload.fields([
+        { name: 'images', maxCount: 50 },
+        { name: 'image', maxCount: 20 },
+        { name: 'images[]', maxCount: 50 },
+        { name: 'file', maxCount: 20 },
+        { name: 'files', maxCount: 50 },
+    ])(req, res, (err) => {
         if (err) return res.status(400).json({ success: false, message: err.message });
         next();
     });
