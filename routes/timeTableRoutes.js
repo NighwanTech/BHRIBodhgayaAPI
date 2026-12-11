@@ -35,12 +35,14 @@ const handleUpload = (req, res, next) => {
     });
 };
 
+// ADMIN (named routes must come before /:id)
+router.get('/admin/all', protect, controller.getAllAdmin);
+
 // PUBLIC
 router.get('/', controller.getAll);
 router.get('/:id', controller.getById);
 
-// ADMIN
-router.get('/admin/all', protect, controller.getAllAdmin);
+// ADMIN MUTATIONS
 router.post('/', protect, handleUpload, controller.create);
 router.put('/:id', protect, handleUpload, controller.update);
 router.patch('/:id/toggle-status', protect, controller.toggleStatus);

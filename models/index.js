@@ -41,7 +41,7 @@ Appointment.belongsTo(Department, { foreignKey: 'departmentId', as: 'department'
 Doctor.hasMany(Appointment, { foreignKey: 'doctorId', as: 'appointments' });
 Appointment.belongsTo(Doctor, { foreignKey: 'doctorId', as: 'doctor' });
 
-Slot.hasOne(Appointment, { foreignKey: 'slotId', as: 'appointment' });
+Slot.hasMany(Appointment, { foreignKey: 'slotId', as: 'appointments' });
 Appointment.belongsTo(Slot, { foreignKey: 'slotId', as: 'slot' });
 
 // GalleryCategory <-> GalleryPhoto

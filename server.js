@@ -5,6 +5,9 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const { connectDB, sequelize } = require('./config/db');
+const { ensureSchemaOnce } = require('./config/ensureSchema');
+const { securityHeaders } = require('./middleware/security');
+const { protect } = require('./middleware/authMiddleware');
 const swaggerUi = require('swagger-ui-express');
 const swaggerSpec = require('./config/swagger');
 const bcrypt = require('bcryptjs');
@@ -46,24 +49,63 @@ const approvalRoutes = require('./routes/approvalRoutes');
 const galleryRoutes = require('./routes/galleryRoutes');
 
 const app = express();
+const isProd = process.env.NODE_ENV === 'production';
+
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use(securityHeaders);
+
+const extraOrigins = (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+const allowedOrigins = [
+    'https://bhrimedicalcollege.com',
+    'https://www.bhrimedicalcollege.com',
+    'https://admin.bhrimedicalcollege.com',
+    'https://www.admin.bhrimedicalcollege.com',
+    ...extraOrigins,
+    ...(isProd ? [] : [
+        'http://localhost:3000',
+        'http://localhost:3001',
+        'http://localhost:3002',
+        'http://localhost:3003',
+        /^http:\/\/localhost:\d+$/,
+    ]),
+];
 
 // Middleware
 app.use(cors({
-    origin: [ "https://bhrimedicalcollege.com", "https://www.bhrimedicalcollege.com", "https://admin.bhrimedicalcollege.com", "http://localhost:3000", "http://localhost:3001", "http://localhost:3002", "http://localhost:3003", /^http:\/\/localhost:\d+$/ ],
+    origin: allowedOrigins,
     credentials: true,
 }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-// Swagger Documentation
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+// Swagger Documentation (protected in production)
+if (isProd) {
+    app.use('/api-docs', protect, swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+} else {
+    app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+}
+
+// Lazy schema safeguard in case DB was unreachable at boot
+const ensureSchemaMiddleware = async (req, res, next) => {
+    try {
+        await ensureSchemaOnce(sequelize);
+    } catch (err) {
+        console.warn('Deferred schema check warning:', err.message);
+    }
+    return next();
+};
 
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/departments', departmentRoutes);
 app.use('/api/doctors', doctorRoutes);
-app.use('/api/slots', slotRoutes);
-app.use('/api/appointments', appointmentRoutes);
+app.use('/api/slots', ensureSchemaMiddleware, slotRoutes);
+app.use('/api/appointments', ensureSchemaMiddleware, appointmentRoutes);
 app.use('/api/settings', settingRoutes);
 app.use('/api/contacts', contactRoutes);
 app.use('/api/notifications', notificationRoutes);
@@ -139,11 +181,16 @@ const seedAdmin = async () => {
         });
 
         if (!created) {
-            user.password = hashedPassword;
-            await user.save();
-            console.log('Admin password synced with .env');
+            if (process.env.SYNC_ADMIN_PASSWORD === 'true') {
+                user.password = hashedPassword;
+                await user.save();
+                console.log('Admin password synced with .env');
+            }
         } else {
             console.log('Admin user created');
+        }
+        if (isProd && adminPassword === 'admin123') {
+            console.warn('SECURITY WARNING: Default ADMIN_PASSWORD is active in production. Change it immediately.');
         }
     } catch (error) {
         console.error('Admin seeding failed:', error.message);
@@ -156,6 +203,7 @@ const startServer = async () => {
         await connectDB();
 
         await sequelize.sync({ force: false, alter: false });
+        await ensureSchemaOnce(sequelize);
         console.log('MySQL Models Synced!');
 
         await seedAdmin();

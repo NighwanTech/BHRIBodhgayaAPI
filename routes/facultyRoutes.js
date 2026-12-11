@@ -42,26 +42,21 @@ const handleUpload = (req, res, next) => {
 };
 
 // ─────────────────────────────────────────────────────────
+// ADMIN ROUTES  (require Bearer token via protect middleware)
+// ─────────────────────────────────────────────────────────
+
+// GET /api/faculty/admin/all (must be before /:id)
+router.get('/admin/all', protect, controller.getAllAdmin);
+
+// ─────────────────────────────────────────────────────────
 // PUBLIC ROUTES
 // ─────────────────────────────────────────────────────────
 
 // GET /api/faculty
-//   Query params: ?department=&designation=
-//   Returns only isActive=true records, ordered by displayOrder → department → name
 router.get('/', controller.getAll);
 
 // GET /api/faculty/:id
-//   Returns a single faculty member by primary key
 router.get('/:id', controller.getById);
-
-// ─────────────────────────────────────────────────────────
-// ADMIN ROUTES  (require Bearer token via protect middleware)
-// ─────────────────────────────────────────────────────────
-
-// GET /api/faculty/admin/all
-//   Query params: ?page=&limit=&search=&department=&designation=&isActive=
-//   Pass limit=0 to get all records without pagination
-router.get('/admin/all', protect, controller.getAllAdmin);
 
 // POST /api/faculty
 //   multipart/form-data — fields: name*, designation*, department*, credentials,

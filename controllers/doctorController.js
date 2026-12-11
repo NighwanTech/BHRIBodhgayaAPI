@@ -3,6 +3,7 @@ const { Doctor, Department, Slot, Appointment } = require('../models');
 const { Op } = require('sequelize');
 const path = require('path');
 const fs = require('fs');
+const { getTodayIST } = require('../utils/dateTime');
 
 // GET ALL - Public (only active)
 const getAll = async (req, res) => {
@@ -174,12 +175,13 @@ const update = async (req, res) => {
 
         let clearedSlots = 0;
         if (scheduleChanged) {
-            const today = new Date().toISOString().split('T')[0];
+            const today = getTodayIST();
             clearedSlots = await Slot.destroy({
                 where: {
                     doctorId: doctor.id,
                     date: { [Op.gte]: today },
                     isBooked: false,
+                    bookedCount: 0,
                 },
             });
         }
@@ -283,12 +285,13 @@ const updateSchedule = async (req, res) => {
         });
 
         // Delete all FUTURE unbooked slots so they regenerate with new timing
-        const today = new Date().toISOString().split('T')[0];
+        const today = getTodayIST();
         const deleted = await Slot.destroy({
             where: {
                 doctorId: doctor.id,
                 date: { [Op.gte]: today },
                 isBooked: false,
+                bookedCount: 0,
             },
         });
 

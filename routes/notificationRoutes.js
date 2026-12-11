@@ -4,10 +4,13 @@ const {
     markAsRead,
     markAllAsRead,
     deleteNotification,
-    deleteAllNotifications
+    deleteAllNotifications,
 } = require('../controllers/notificationController');
+const { protect } = require('../middleware/authMiddleware');
 
 const router = express.Router();
+
+router.use(protect);
 
 router.get('/', getAllNotifications);
 router.delete('/delete-all', deleteAllNotifications);
